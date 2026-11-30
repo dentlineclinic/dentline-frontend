@@ -189,6 +189,59 @@ export const logoutUser = async (): Promise<BasicResponse> => {
 };
 
 // ============================================================
+// GOOGLE SIGN-IN
+// ============================================================
+
+export interface GoogleAuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  role: string;
+  mustChangePassword: boolean;
+  profileComplete: boolean;
+  lastVerificationType: string;
+}
+
+export const googleSignIn = async (payload: {
+  idToken: string;
+}): Promise<GoogleAuthResponse> => {
+  try {
+    const res = await api.post("/auth/google", payload);
+    return res.data;
+  } catch (err) {
+    throw extractApiError(err);
+  }
+};
+
+export interface CompleteProfilePayload {
+  dateOfBirth: string;
+  gender: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  phoneNumber?: string;
+  hmo?: string;
+  hmoId?: string;
+  referenceCode?: string;
+}
+
+export interface CompleteProfileResponse {
+  success: boolean;
+  message: string;
+  profileComplete: boolean;
+}
+
+export const completeGoogleProfile = async (
+  payload: CompleteProfilePayload
+): Promise<CompleteProfileResponse> => {
+  try {
+    const res = await api.post("/auth/complete-profile", payload);
+    return res.data;
+  } catch (err) {
+    throw extractApiError(err);
+  }
+};
+
+// ============================================================
 // PASSWORD RESET
 // ============================================================
 

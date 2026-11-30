@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
+import Script from "next/script";
 
 import "./globals.css";
 import "react-toastify/dist/ReactToastify.css";
@@ -92,6 +93,11 @@ export default function RootLayout({
       <body className="min-h-full font-sans antialiased">
         <OfflineBanner />
         <Providers>{children}</Providers>
+        {/* Google Identity Services — loaded after page is interactive */}
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );

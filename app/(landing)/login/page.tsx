@@ -7,6 +7,7 @@ import { useLogin } from "@/hooks/useLogin";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { STORAGE_KEYS } from "@/lib/constants";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 
 type LoginRole = "PATIENT" | "DOCTOR" | "PILATES_INSTRUCTOR";
 
@@ -46,6 +47,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [selectedRole, setSelectedRole] = useState<LoginRole>("PATIENT");
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const router = useRouter();
 
   const loginMutation = useLogin();
@@ -448,6 +450,25 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
+
+            {/* Google Sign-In — patients only */}
+            {selectedRole === "PATIENT" && (
+              <div className="mt-6 flex flex-col gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-px bg-[#BDC9C5]/50" />
+                  <span className="text-sm text-[#94A3B8] font-medium">or</span>
+                  <div className="flex-1 h-px bg-[#BDC9C5]/50" />
+                </div>
+
+                {googleError && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+                    {googleError}
+                  </div>
+                )}
+
+                <GoogleSignInButton onError={setGoogleError} />
+              </div>
+            )}
 
             <div className="mt-10 pt-10 border-t border-[#BDC9C5]/30">
               <p className="text-base text-[#485F83] text-center">

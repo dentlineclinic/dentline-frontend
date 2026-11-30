@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import { useRequestOtp } from "@/hooks/useRequestOtp";
 import { isValidEmail, isValidPhone } from "@/lib/utils";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 
 export default function RequestOtpPage() {
   const [identifier, setIdentifier] = useState("");
   const [error, setError] = useState("");
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
   const mutation = useRequestOtp();
@@ -266,6 +268,24 @@ export default function RequestOtpPage() {
               )}
             </button>
           </form>
+
+          {/* Google Sign-Up — same endpoint as login */}
+          <div className="mt-6 flex flex-col gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-px bg-[#BDC9C5]/50" />
+              <span className="text-sm text-[#94A3B8] font-medium">or</span>
+              <div className="flex-1 h-px bg-[#BDC9C5]/50" />
+            </div>
+
+            {googleError && (
+              <div className="bg-[#FFDAD6] border border-[#FCA5A5] text-[#93000A] px-4 py-3 rounded-lg text-sm font-semibold flex items-start gap-2">
+                <span className="mt-0.5">⚠️</span>
+                <span>{googleError}</span>
+              </div>
+            )}
+
+            <GoogleSignInButton onError={setGoogleError} />
+          </div>
 
           <p className="text-base text-[#485F83] text-center mt-8">
             Already have an account?{" "}

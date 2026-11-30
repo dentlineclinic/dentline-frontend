@@ -42,6 +42,16 @@ api.interceptors.response.use(
       );
     }
 
+    // ── 403 MUST_COMPLETE_PROFILE — redirect new Google patients to profile completion ──
+    if (
+      error.response?.status === 403 &&
+      (error.response?.data as any)?.code === "MUST_COMPLETE_PROFILE" &&
+      typeof window !== "undefined"
+    ) {
+      window.location.href = "/auth/complete-profile";
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 

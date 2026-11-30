@@ -93,6 +93,10 @@ export const sendBroadcast = async (
     headers: {
       "Content-Type": "multipart/form-data",
     },
+    // Bulk email sends (300+ recipients) take much longer than the default
+    // 100-second timeout. 5 minutes covers any realistic send volume without
+    // masking genuine network failures on other endpoints.
+    timeout: 5 * 60 * 1000, // 5 minutes
   });
   return res.data;
 };

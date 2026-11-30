@@ -147,7 +147,33 @@ export default function BroadcastPage() {
       setRecipientEmail("");
 
     } catch (err: any) {
-      toast.error(err.message || "Failed to send broadcast.");
+      // A timeout here almost always means the backend finished sending but
+      // the HTTP response took longer than our per-request timeout (5 min).
+      // For bulk sends (300+ recipients) the job succeeds on the server side
+      // even when the connection drops — show an amber warning, not a red error.
+      const isTimeout =
+        err?.code === "ECONNABORTED" ||
+        err?.message?.toLowerCase().includes("timeout") ||
+        err?.message?.toLowerCase().includes("too long");
+
+      if (isTimeout) {
+        toast.warn(
+          "The broadcast is still processing on the server. " +
+          "Check the History tab in a moment to confirm it was sent.",
+          { autoClose: 8000 }
+        );
+        // Reset form anyway — re-sending would cause duplicates
+        setSubject("");
+        setMessageBeforeFlyer("");
+        setMessageAfterFlyer("");
+        setFlyerImage(null);
+        setFlyerImagePreview(null);
+        setImageWidth(80);
+        setImagePosition("between");
+        setRecipientEmail("");
+      } else {
+        toast.error(err.message || "Failed to send broadcast.");
+      }
     } finally {
       setSending(false);
     }
