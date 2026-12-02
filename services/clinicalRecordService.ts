@@ -51,10 +51,18 @@ export interface UnifiedClinicalRecordPage {
 export const fetchAllClinicalRecords = async (
   page = 0,
   size = 20,
-  recordType?: ClinicalModule
+  recordType?: ClinicalModule,
+  search?: string
 ): Promise<UnifiedClinicalRecordPage> => {
   const params: any = { page, size };
   if (recordType) params.recordType = recordType;
+  if (search && search.trim()) {
+    // The UI shows record IDs as "HIS-abc123" / "DERM-abc123" / "PAY-abc123"
+    // (UUID prefix). Strip that badge prefix so the DB-side UUID-prefix match
+    // still works.
+    const term = search.trim().replace(/^(HIS|DERM|PAY)-/i, "");
+    if (term) params.search = term;
+  }
   const res = await api.get("/clinical-records/all", { params });
   return res.data;
 };

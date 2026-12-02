@@ -129,10 +129,18 @@ export default function ClinicalRecordsPage() {
   const recordTypeParam: ClinicalModule | undefined =
     moduleFilter === "ALL" ? undefined : moduleFilter;
 
+  // Debounce the search term so we hit the DB once typing pauses
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const { data, isLoading, isError, error, refetch } = useAllClinicalRecords(
     page,
     size,
-    recordTypeParam
+    recordTypeParam,
+    debouncedSearch
   );
 
   const allRows: HistoryRow[] = useMemo(() => {
@@ -178,20 +186,13 @@ export default function ClinicalRecordsPage() {
     });
   }, [data]);
 
-  const filteredRows = useMemo(() => {
-    if (!search.trim()) return allRows;
-    const term = search.trim().toLowerCase();
-    return allRows.filter(
-      (r) =>
-        r.patientName.toLowerCase().includes(term) ||
-        r.doctorName.toLowerCase().includes(term) ||
-        r.shortId.toLowerCase().includes(term)
-    );
-  }, [allRows, search]);
+  // The search now runs server-side (DB query) — the API already returns
+  // only matching records, so no client-side filtering is needed here.
+  const filteredRows = allRows;
 
   useEffect(() => {
     setPage(0);
-  }, [moduleFilter, search]);
+  }, [moduleFilter, debouncedSearch]);
 
   const totalPages = data?.totalPages ?? 0;
   const totalElements = data?.totalElements ?? 0;

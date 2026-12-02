@@ -9,11 +9,19 @@ import {
 export const useAllClinicalRecords = (
   page: number,
   size: number,
-  recordType?: ClinicalModule
+  recordType?: ClinicalModule,
+  search?: string
 ) => {
   return useQuery({
-    queryKey: ["clinical-records", "all", page, size, recordType ?? "ALL"],
-    queryFn: () => fetchAllClinicalRecords(page, size, recordType),
+    queryKey: [
+      "clinical-records",
+      "all",
+      page,
+      size,
+      recordType ?? "ALL",
+      search?.trim() ?? "",
+    ],
+    queryFn: () => fetchAllClinicalRecords(page, size, recordType, search),
     placeholderData: (prev) => prev,
   });
 };
