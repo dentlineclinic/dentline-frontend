@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { toast } from "react-toastify";
 import { useAdminLogin } from "@/hooks/useAdminLogin";
 
 export default function AdminLoginPage() {
@@ -16,30 +17,58 @@ export default function AdminLoginPage() {
 
   useEffect(() => {
     if (mutation.isSuccess) {
-      router.push("/admin");
+      toast.success("Login successful! Redirecting…");
+      // Wait for the toast to finish before navigating (autoClose = 3000ms)
+      const timer = setTimeout(() => router.push("/admin"), 3200);
+      return () => clearTimeout(timer);
     }
   }, [mutation.isSuccess, router]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    mutation.mutate({ email: email.trim(), password });
+
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
+      toast.error("Please enter your admin email address.");
+      return;
+    }
+
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!EMAIL_RE.test(trimmedEmail)) {
+      toast.error(
+        "That doesn't look like a valid email address. Admin accounts always use email — please check and try again.",
+        { autoClose: 5000 }
+      );
+      return;
+    }
+
+    if (!password) {
+      toast.error("Please enter your password.");
+      return;
+    }
+
+    mutation.mutate(
+      { email: trimmedEmail, password },
+      {
+        onError: (err: any) => {
+          const message =
+            err?.response?.data?.message ||
+            err?.message ||
+            "Unable to sign in. Please try again.";
+          const isLocked = message.toLowerCase().includes("locked");
+          toast.error(message, {
+            autoClose: isLocked ? false : 5000,
+          });
+        },
+      }
+    );
   };
 
-  // ── Error handling ──────────────────────────────────────────────
-  // The authService throws an Error whose .message is the server's
-  // ApiResponse.message (or a status-based fallback). We render it
-  // directly. Locked accounts get a distinct amber treatment.
   const isLockedError =
     mutation.isError &&
     mutation.error instanceof Error &&
     mutation.error.message.toLowerCase().includes("locked");
-
-  const errorMessage =
-    mutation.isError && mutation.error instanceof Error
-      ? mutation.error.message
-      : mutation.isError
-      ? "Unable to sign in. Please try again."
-      : null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#F8F9FF] to-white flex flex-col">
@@ -93,19 +122,6 @@ export default function AdminLoginPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-              {/* Error */}
-              {errorMessage && (
-                <div
-                  role="alert"
-                  className={
-                    isLockedError
-                      ? "bg-[#FFF4E5] border border-[#F5A623] text-[#7A4A00] px-4 py-3 rounded-lg text-sm font-semibold"
-                      : "bg-[#FFDAD6] border border-[#FCA5A5] text-[#93000A] px-4 py-3 rounded-lg text-sm font-semibold"
-                  }
-                >
-                  {errorMessage}
-                </div>
-              )}
 
               {/* Email */}
               <div className="flex flex-col gap-1">

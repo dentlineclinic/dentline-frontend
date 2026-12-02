@@ -16,6 +16,11 @@ import type {
   PilatesSession,
   Subscription,
 } from "@/services/pilatesService";
+import {
+  type AgeCategory,
+  AGE_CATEGORY_LABELS,
+  AGE_CATEGORY_COLORS,
+} from "@/services/pilatesService";
 import { avatarSmall } from "@/lib/cloudinary";
 
 export const dynamic = "force-dynamic";
@@ -59,8 +64,12 @@ export default function PatientPilatesPage() {
   // Booking modal state
   const [bookingSession, setBookingSession] = useState<PilatesSession | null>(null);
   const [bookingClassName, setBookingClassName] = useState<string>("");
+  const [bookingProgramAgeCategory, setBookingProgramAgeCategory] = useState<AgeCategory | null>(null);
   const [selectedSubscriptionId, setSelectedSubscriptionId] = useState<string>("");
   const [showBookingModal, setShowBookingModal] = useState(false);
+
+  // Age category filter for the classes list
+  const [ageCategoryFilter, setAgeCategoryFilter] = useState<AgeCategory | "All">("All");
 
   // Load active classes
   const {
@@ -97,10 +106,21 @@ export default function PatientPilatesPage() {
     0
   );
 
-  const openBookingModal = (session: PilatesSession, className: string) => {
+  const filteredClasses =
+    ageCategoryFilter === "All"
+      ? classes
+      : classes.filter((cls) => cls.programAgeCategory === ageCategoryFilter);
+
+  const openBookingModal = (session: PilatesSession, cls: PilatesClass) => {
+    const programAgeCategory = cls.programAgeCategory ?? null;
     setBookingSession(session);
-    setBookingClassName(className);
-    setSelectedSubscriptionId(activeSubscriptions[0]?.id ?? "");
+    setBookingClassName(cls.name);
+    setBookingProgramAgeCategory(programAgeCategory);
+    // Pre-select first matching subscription, or fall back to empty (pay per class)
+    const matchingSubs = programAgeCategory
+      ? activeSubscriptions.filter((s) => s.packageAgeCategory === programAgeCategory)
+      : activeSubscriptions;
+    setSelectedSubscriptionId(matchingSubs[0]?.id ?? "");
     setShowBookingModal(true);
   };
 
@@ -116,7 +136,12 @@ export default function PatientPilatesPage() {
       setShowBookingModal(false);
       setBookingSession(null);
     } catch (err: any) {
-      toast.error(err?.message || "Failed to book session");
+      // Surface the backend's category mismatch message directly
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to book session";
+      toast.error(message);
     }
   };
 
@@ -201,6 +226,23 @@ export default function PatientPilatesPage() {
             Available Classes
           </h3>
 
+          {/* Age group filter */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {(["All", "KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setAgeCategoryFilter(cat)}
+                className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
+                  ageCategoryFilter === cat
+                    ? "bg-[#00685C] text-white border-[#00685C]"
+                    : "bg-white text-[#3D4946] border-[#E2E8F0] hover:border-[#00685C]"
+                }`}
+              >
+                {cat === "All" ? "All Ages" : AGE_CATEGORY_LABELS[cat]}
+              </button>
+            ))}
+          </div>
+
           {loadingClasses ? (
             <div className="flex flex-col gap-3">
               {[...Array(3)].map((_, i) => (
@@ -210,7 +252,7 @@ export default function PatientPilatesPage() {
                 />
               ))}
             </div>
-          ) : classes.length === 0 ? (
+          ) : filteredClasses.length === 0 ? (
             <div className="bg-white border border-[#F1F5F9] rounded-xl p-10 shadow-sm text-center">
               <div className="w-16 h-16 mx-auto bg-[#F0FDFA] rounded-full flex items-center justify-center mb-4">
                 <svg
@@ -228,14 +270,16 @@ export default function PatientPilatesPage() {
                 </svg>
               </div>
               <p className="text-sm font-semibold text-[#0B1C30] mb-1">
-                No classes available yet
+                {ageCategoryFilter === "All"
+                  ? "No classes available yet"
+                  : `No ${AGE_CATEGORY_LABELS[ageCategoryFilter]} classes available`}
               </p>
               <p className="text-xs text-[#94A3B8]">
                 Check back soon — the studio is setting up its schedule.
               </p>
             </div>
           ) : (
-            classes.map((cls) => {
+            filteredClasses.map((cls) => {
               const isExpanded = expandedClassId === cls.id;
 
               return (
@@ -265,9 +309,16 @@ export default function PatientPilatesPage() {
                     )}
 
                     <div className="flex-1 min-w-0">
-                      <p className="text-base font-bold text-[#0B1C30]">
-                        {cls.name}
-                      </p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-base font-bold text-[#0B1C30]">
+                          {cls.name}
+                        </p>
+                        {cls.programAgeCategory && (
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${AGE_CATEGORY_COLORS[cls.programAgeCategory]}`}>
+                            {AGE_CATEGORY_LABELS[cls.programAgeCategory]}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-[#94A3B8] mt-0.5">
                         {cls.programName ?? "Program"} ·{" "}
                         {DAY_LABELS[cls.dayOfWeek] ?? `Day ${cls.dayOfWeek}`} at{" "}
@@ -364,7 +415,7 @@ export default function PatientPilatesPage() {
 
                                 <button
                                   onClick={() =>
-                                    openBookingModal(session, cls.name)
+                                    openBookingModal(session, cls)
                                   }
                                   disabled={isFull}
                                   className="bg-[#00685C] text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-[#008375] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
@@ -496,73 +547,105 @@ export default function PatientPilatesPage() {
               </div>
             </div>
 
-            {/* Subscription choice */}
-            {activeSubscriptions.length > 0 ? (
-              <div>
-                <label className="block text-sm font-semibold text-[#0B1C30] mb-1.5">
-                  Payment Method
-                </label>
-                <select
-                  value={selectedSubscriptionId}
-                  onChange={(e) => setSelectedSubscriptionId(e.target.value)}
-                  className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
-                >
-                  <option value="">
-                    Pay per class at the clinic
-                  </option>
-                  {activeSubscriptions.map((sub) => (
-                    <option key={sub.id} value={sub.id}>
-                      Use subscription ({sub.packageName ?? "Package"}) —{" "}
-                      {sub.creditsRemaining} credit
-                      {sub.creditsRemaining === 1 ? "" : "s"} remaining
-                    </option>
-                  ))}
-                </select>
+            {/* Subscription choice — filtered to matching age category */}
+            {(() => {
+              const matchingSubs = bookingProgramAgeCategory
+                ? activeSubscriptions.filter(
+                    (s) => s.packageAgeCategory === bookingProgramAgeCategory
+                  )
+                : activeSubscriptions;
 
-                {selectedSubscriptionId ? (
-                  <p className="text-xs text-[#0F766E] mt-2 flex items-start gap-1.5">
-                    <svg
-                      className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
+              if (activeSubscriptions.length === 0) {
+                return (
+                  <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-4">
+                    <p className="text-sm text-[#92400E]">
+                      You have no active subscription. Please pay at the clinic
+                      for this class.
+                    </p>
+                  </div>
+                );
+              }
+
+              if (bookingProgramAgeCategory && matchingSubs.length === 0) {
+                return (
+                  <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-4 flex flex-col gap-2">
+                    <p className="text-sm text-[#92400E]">
+                      You need a{" "}
+                      <strong>
+                        {AGE_CATEGORY_LABELS[bookingProgramAgeCategory]}
+                      </strong>{" "}
+                      package to book this class. Your current subscriptions are
+                      for a different age group.
+                    </p>
+                    <Link
+                      href="/patient/pilates/subscriptions"
+                      onClick={() => setShowBookingModal(false)}
+                      className="text-sm font-semibold text-[#00685C] hover:underline"
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    1 credit will be deducted from your subscription.
-                  </p>
-                ) : (
-                  <p className="text-xs text-[#92400E] mt-2 flex items-start gap-1.5">
-                    <svg
-                      className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    You'll be expected to pay at the clinic for this class.
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-4">
-                <p className="text-sm text-[#92400E]">
-                  You have no active subscription. Please pay at the clinic for
-                  this class.
-                </p>
-              </div>
-            )}
+                      Browse packages →
+                    </Link>
+                  </div>
+                );
+              }
+
+              return (
+                <div>
+                  <label className="block text-sm font-semibold text-[#0B1C30] mb-1.5">
+                    Payment Method
+                  </label>
+                  <select
+                    value={selectedSubscriptionId}
+                    onChange={(e) => setSelectedSubscriptionId(e.target.value)}
+                    className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
+                  >
+                    <option value="">Pay per class at the clinic</option>
+                    {matchingSubs.map((sub) => (
+                      <option key={sub.id} value={sub.id}>
+                        Use subscription ({sub.packageName ?? "Package"}) —{" "}
+                        {sub.creditsRemaining} credit
+                        {sub.creditsRemaining === 1 ? "" : "s"} remaining
+                      </option>
+                    ))}
+                  </select>
+
+                  {selectedSubscriptionId ? (
+                    <p className="text-xs text-[#0F766E] mt-2 flex items-start gap-1.5">
+                      <svg
+                        className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      1 credit will be deducted from your subscription.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[#92400E] mt-2 flex items-start gap-1.5">
+                      <svg
+                        className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      You'll be expected to pay at the clinic for this class.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         )}
       </Modal>

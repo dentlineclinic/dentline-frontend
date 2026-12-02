@@ -12,11 +12,28 @@ export type PilatesBookingStatus =
   | "NO_SHOW";
 export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";
 
+export type AgeCategory = "KID" | "TEEN" | "ADULT" | "AGING";
+
+export const AGE_CATEGORY_LABELS: Record<AgeCategory, string> = {
+  KID: "Kids (0–12)",
+  TEEN: "Teen (13–17)",
+  ADULT: "Adult (18–59)",
+  AGING: "Active Aging (60+)",
+};
+
+export const AGE_CATEGORY_COLORS: Record<AgeCategory, string> = {
+  KID: "bg-[#FEF3C7] text-[#92400E]",
+  TEEN: "bg-[#E0E7FF] text-[#3730A3]",
+  ADULT: "bg-[#DCFCE7] text-[#166534]",
+  AGING: "bg-[#F0FDFA] text-[#0F766E]",
+};
+
 export interface PilatesProgram {
   id: string;
   name: string;
   description?: string | null;
   durationWeeks?: number | null;
+  ageCategory?: AgeCategory | null;
   isActive: boolean;
   active?: boolean; // Spring Boot may serialize isActive → active
   createdAt: string;
@@ -63,6 +80,7 @@ export interface PilatesClass {
   id: string;
   programId: string;
   programName?: string | null;
+  programAgeCategory?: AgeCategory | null;
   instructorId: string;
   instructorName?: string | null;
   name: string;
@@ -83,6 +101,13 @@ export interface PilatesSession {
   id: string;
   classId: string;
   className?: string | null;
+  classDescription?: string | null;
+  programName?: string | null;
+  programAgeCategory?: AgeCategory | null;
+  instructorId?: string | null;
+  instructorName?: string | null;
+  instructorProfilePhotoUrl?: string | null;
+  dayOfWeek?: number | null;
   sessionDate: string; // ISO date
   startTime: string;
   durationMinutes: number;
@@ -102,6 +127,9 @@ export interface PilatesBooking {
   patientName?: string | null;
   subscriptionId?: string | null;
   status: PilatesBookingStatus;
+  sessionDate?: string | null; // "YYYY-MM-DD" — when the class holds
+  sessionStartTime?: string | null; // "HH:mm:ss"
+  sessionDurationMinutes?: number | null;
   bookedAt: string;
   cancelledAt?: string | null;
   createdAt: string;
@@ -127,6 +155,7 @@ export interface PilatesPackage {
   creditCount: number;
   price: number;
   validityDays: number;
+  ageCategory?: AgeCategory | null;
   isActive: boolean;
   active?: boolean; // Spring Boot may serialize isActive → active
   createdAt: string;
@@ -139,6 +168,7 @@ export interface Subscription {
   patientName?: string | null;
   packageId: string;
   packageName?: string | null;
+  packageAgeCategory?: AgeCategory | null;
   creditsRemaining: number;
   creditsUsed: number;
   status: SubscriptionStatus;
@@ -181,6 +211,7 @@ export interface CreatePilatesProgramRequest {
   name: string;
   description?: string;
   durationWeeks?: number;
+  ageCategory: AgeCategory;
   isActive: boolean;
 }
 
@@ -217,6 +248,7 @@ export interface CreatePilatesPackageRequest {
   creditCount: number;
   price: number;
   validityDays: number;
+  ageCategory: AgeCategory;
   isActive: boolean;
 }
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useRegister } from "@/hooks/useRegister";
+import { toast } from "react-toastify";
 import { trackPatientSignUp } from "@/lib/analytics/events";
 
 const GENDER_OPTIONS = [
@@ -109,6 +110,9 @@ export default function CompleteRegistrationPage() {
 
     if (Object.keys(errors).length > 0) {
       setClientErrors(errors);
+      // Show the first validation error as a toast so the user sees it immediately
+      const firstError = Object.values(errors)[0];
+      toast.error(firstError, { autoClose: 5000 });
       return;
     }
 
@@ -163,17 +167,20 @@ export default function CompleteRegistrationPage() {
 
         sessionStorage.removeItem("reg_identifier");
         sessionStorage.removeItem("reg_otp_verified");
-        router.push("/login");
+
+        toast.success("Account created! Redirecting you to login…");
+        // Wait for the toast to finish before navigating (autoClose = 3000ms)
+        setTimeout(() => router.push("/login"), 3200);
+      },
+      onError: (err: any) => {
+        const message =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Registration failed. Please check your details and try again.";
+        toast.error(message, { autoClose: 6000 });
       },
     });
   };
-
-  const serverError =
-    mutation.isError && mutation.error instanceof Error
-      ? mutation.error.message
-      : mutation.isError
-        ? "Registration failed. Please check your details and try again."
-        : null;
 
   const fieldClass = (field: string) =>
     `w-full bg-[#EFF4FF] border rounded-lg px-4 py-3 text-base text-[#0B1C30] outline-none transition-colors ${clientErrors[field]
@@ -231,12 +238,6 @@ export default function CompleteRegistrationPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-            {/* Server error */}
-            {serverError && (
-              <div className="bg-[#FFDAD6] border border-[#FCA5A5] text-[#93000A] px-4 py-3 rounded-lg text-sm font-semibold">
-                {serverError}
-              </div>
-            )}
 
             {/* Section: Account Info */}
             <div className="flex flex-col gap-1 pb-1">

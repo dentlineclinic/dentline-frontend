@@ -5,11 +5,11 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useRequestOtp } from "@/hooks/useRequestOtp";
 import { isValidEmail, isValidPhone } from "@/lib/utils";
+import { toast } from "react-toastify";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 export default function RequestOtpPage() {
   const [identifier, setIdentifier] = useState("");
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
   const mutation = useRequestOtp();
@@ -36,37 +36,34 @@ export default function RequestOtpPage() {
       const isEmail = trimmedIdentifier.includes("@");
 
       if (!trimmedIdentifier) {
-        setError("Please enter your email or phone number.");
+        toast.error("Please enter your email or phone number.");
         setIsSubmitting(false);
         return;
       }
 
       if (isEmail && !isValidEmail(trimmedIdentifier)) {
-        setError("Please enter a valid email address.");
+        toast.error("Please enter a valid email address.");
         setIsSubmitting(false);
         return;
       }
 
       if (!isEmail && !isValidPhone(trimmedIdentifier)) {
-        setError("Please enter a valid phone number.");
+        toast.error("Please enter a valid phone number (e.g. +2348012345678).");
         setIsSubmitting(false);
         return;
       }
 
-      setError("");
-
       if (!executeRecaptcha) {
-        setError("Captcha not ready. Please refresh the page.");
+        toast.error("Captcha not ready. Please refresh the page.");
         setIsSubmitting(false);
         return;
       }
 
       // ✅ Generate FRESH token IMMEDIATELY before the API call
-      // Use a different action name to ensure fresh token
       const captchaToken = await executeRecaptcha("register_otp_submit");
 
       if (!captchaToken) {
-        setError("Failed to generate captcha. Please try again.");
+        toast.error("Failed to generate captcha. Please try again.");
         setIsSubmitting(false);
         return;
       }
@@ -75,7 +72,6 @@ export default function RequestOtpPage() {
       lastToken.current = captchaToken;
       tokenTimestamp.current = Date.now();
 
-      // ✅ Log for debugging
       console.log(`🔐 Captcha token generated at ${new Date().toISOString()}, length: ${captchaToken.length}`);
 
       mutation.mutate(
@@ -85,48 +81,43 @@ export default function RequestOtpPage() {
         {
           onSuccess: () => {
             sessionStorage.setItem("reg_identifier", trimmedIdentifier);
-            // Clear the token after successful use
             lastToken.current = "";
+            toast.success("Verification code sent! Check your inbox.");
             router.push("/register/verify-otp");
           },
           onError: (error: any) => {
             setIsSubmitting(false);
             const errorMessage = error?.response?.data?.message || error?.message || "";
-            
+
             if (
               errorMessage.toLowerCase().includes("captcha") ||
               errorMessage.toLowerCase().includes("timeout") ||
               errorMessage.toLowerCase().includes("duplicate")
             ) {
-              // ✅ Clear the old token so a new one will be generated
               lastToken.current = "";
               tokenTimestamp.current = 0;
-              setError("Security verification expired. Please try again.");
+              toast.error(
+                "Security verification expired. Please refresh the page and try again.",
+                { autoClose: 6000 }
+              );
             } else {
-              setError(errorMessage || "Something went wrong. Please try again.");
+              toast.error(errorMessage || "Something went wrong. Please try again.", { autoClose: 5000 });
             }
           },
         }
       );
     } catch (err) {
       setIsSubmitting(false);
-      setError("Something went wrong. Please try again.");
+      toast.error("Something went wrong. Please try again.");
     }
   };
 
   const handleRefresh = () => {
-    setError("");
     setIdentifier("");
     tokenTimestamp.current = 0;
     lastToken.current = "";
     window.location.reload();
   };
-
-  const errorMessage = error || (mutation.isError && mutation.error instanceof Error
-    ? mutation.error.message
-    : mutation.isError
-      ? "Something went wrong. Please try again."
-      : null);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#F8F9FF] to-white flex flex-col">
@@ -173,27 +164,6 @@ export default function RequestOtpPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-            {/* Error */}
-            {errorMessage && (
-              <div className="bg-[#FFDAD6] border border-[#FCA5A5] text-[#93000A] px-4 py-3 rounded-lg text-sm font-semibold flex items-start gap-2">
-                <span className="mt-0.5">⚠️</span>
-                <div>
-                  {errorMessage}
-                  {(errorMessage.toLowerCase().includes("captcha") || 
-                    errorMessage.toLowerCase().includes("security") || 
-                    errorMessage.toLowerCase().includes("expired") ||
-                    errorMessage.toLowerCase().includes("timeout")) && (
-                    <button
-                      type="button"
-                      onClick={handleRefresh}
-                      className="block mt-1 text-[#93000A] underline hover:no-underline font-normal"
-                    >
-                      Refresh page and try again
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
 
             {/* Email */}
             <div className="flex flex-col gap-1">
@@ -216,7 +186,6 @@ export default function RequestOtpPage() {
                   value={identifier}
                   onChange={(e) => {
                     setIdentifier(e.target.value);
-                    if (error) setError("");
                   }}
                   placeholder="john.doe@example.com or +2348012345678"
                   required

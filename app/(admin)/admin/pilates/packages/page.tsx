@@ -15,6 +15,11 @@ import type {
   PilatesPackage,
   CreatePilatesPackageRequest,
 } from "@/services/pilatesService";
+import {
+  type AgeCategory,
+  AGE_CATEGORY_LABELS,
+  AGE_CATEGORY_COLORS,
+} from "@/services/pilatesService";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +31,7 @@ const emptyForm = (): CreatePilatesPackageRequest => ({
   creditCount: 5,
   price: 0,
   validityDays: 30,
+  ageCategory: "ADULT",
   isActive: true,
 });
 
@@ -44,6 +50,9 @@ export default function AdminPilatesPackagesPage() {
     useState<PilatesPackage | null>(null);
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
 
+  // ── Filter state ───────────────────────────────────────────────────────────
+  const [ageCategoryFilter, setAgeCategoryFilter] = useState<AgeCategory | "All">("All");
+
   // ── Form state ─────────────────────────────────────────────────────────────
   const [form, setForm] = useState<CreatePilatesPackageRequest>(emptyForm());
 
@@ -60,6 +69,11 @@ export default function AdminPilatesPackagesPage() {
 
   const error = queryError ? (queryError as Error).message || "Failed to load packages." : null;
 
+  const filteredPackages =
+    ageCategoryFilter === "All"
+      ? packages
+      : packages.filter((p) => p.ageCategory === ageCategoryFilter);
+
   // ── Handlers ───────────────────────────────────────────────────────────────
 
   const openCreateModal = () => {
@@ -75,6 +89,7 @@ export default function AdminPilatesPackagesPage() {
       creditCount: pkg.creditCount,
       price: pkg.price,
       validityDays: pkg.validityDays,
+      ageCategory: pkg.ageCategory ?? "ADULT",
       isActive: (pkg.isActive ?? pkg.active) ?? true,
     });
     setEditTarget(pkg);
@@ -148,13 +163,30 @@ export default function AdminPilatesPackagesPage() {
           </div>
         )}
 
+        {/* Age category filter */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {(["All", "KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setAgeCategoryFilter(cat)}
+              className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
+                ageCategoryFilter === cat
+                  ? "bg-[#00685C] text-white border-[#00685C]"
+                  : "bg-white text-[#3D4946] border-[#E2E8F0] hover:border-[#00685C]"
+              }`}
+            >
+              {cat === "All" ? "All Ages" : AGE_CATEGORY_LABELS[cat]}
+            </button>
+          ))}
+        </div>
+
         {/* Table */}
         <div className="bg-white border border-[#F1F5F9] rounded-xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px]">
               <thead className="bg-[#F8FAFC] border-b border-[#F1F5F9]">
                 <tr>
-                  {["NAME", "CREDITS", "PRICE (NGN)", "VALIDITY", "STATUS", "ACTIONS"].map((h) => (
+                  {["NAME", "AGE GROUP", "CREDITS", "PRICE (NGN)", "VALIDITY", "STATUS", "ACTIONS"].map((h) => (
                     <th
                       key={h}
                       className="text-left px-6 py-4 text-xs font-bold text-[#3D4946] tracking-widest"
@@ -168,21 +200,23 @@ export default function AdminPilatesPackagesPage() {
                 {isLoading ? (
                   [...Array(4)].map((_, i) => (
                     <tr key={i} className="border-t border-[#F8FAFC]">
-                      {[...Array(6)].map((__, j) => (
+                      {[...Array(7)].map((__, j) => (
                         <td key={j} className="px-6 py-4">
                           <div className="h-4 bg-[#F1F5F9] rounded animate-pulse" />
                         </td>
                       ))}
                     </tr>
                   ))
-                ) : packages.length === 0 ? (
+                ) : filteredPackages.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-sm text-[#94A3B8]">
-                      No packages yet. Click "New Package" to create one.
+                    <td colSpan={7} className="px-6 py-12 text-center text-sm text-[#94A3B8]">
+                      {ageCategoryFilter === "All"
+                        ? `No packages yet. Click "New Package" to create one.`
+                        : `No packages in the ${AGE_CATEGORY_LABELS[ageCategoryFilter]} category.`}
                     </td>
                   </tr>
                 ) : (
-                  packages.map((pkg) => (
+                  filteredPackages.map((pkg) => (
                     <tr
                       key={pkg.id}
                       className="border-t border-[#F8FAFC] hover:bg-[#F8FAFC] transition-colors"
@@ -193,6 +227,15 @@ export default function AdminPilatesPackagesPage() {
                           <p className="text-xs text-[#94A3B8] mt-0.5 line-clamp-1">
                             {pkg.description}
                           </p>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        {pkg.ageCategory ? (
+                          <span className={`text-xs font-bold px-3 py-1 rounded-full ${AGE_CATEGORY_COLORS[pkg.ageCategory]}`}>
+                            {AGE_CATEGORY_LABELS[pkg.ageCategory]}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-[#94A3B8]">—</span>
                         )}
                       </td>
                       <td className="px-6 py-4 text-sm text-[#3D4946] font-semibold">
@@ -310,6 +353,21 @@ export default function AdminPilatesPackagesPage() {
               placeholder="Optional description"
               className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C] resize-none"
             />
+          </Field>
+          <Field label="Age Group" required>
+            <select
+              value={form.ageCategory}
+              onChange={(e) =>
+                setForm({ ...form, ageCategory: e.target.value as AgeCategory })
+              }
+              className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
+            >
+              {(["KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+                <option key={cat} value={cat}>
+                  {AGE_CATEGORY_LABELS[cat]}
+                </option>
+              ))}
+            </select>
           </Field>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Field label="Credits" required>

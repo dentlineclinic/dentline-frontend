@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useLogin } from "@/hooks/useLogin";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { toast } from "react-toastify";
 import { STORAGE_KEYS } from "@/lib/constants";
 
 type LoginRole = "PATIENT" | "DOCTOR" | "PILATES_INSTRUCTOR";
@@ -70,24 +71,32 @@ export default function LoginPage() {
     const mustChangePassword =
       localStorage.getItem(STORAGE_KEYS.MUST_CHANGE_PASSWORD) === "true";
 
-    if (mustChangePassword && role === "PATIENT") {
-      router.push("/patient/profile?reason=must_change_password");
-      return;
-    }
-    if (mustChangePassword && role === "PILATES_INSTRUCTOR") {
-      router.push("/instructor/profile?reason=must_change_password");
-      return;
-    }
+    // Give the success toast time to finish displaying before navigating,
+    // so the user can read it (ToastContainer autoClose = 3000ms).
+    const REDIRECT_DELAY = 3200;
 
-    if (role === "DOCTOR") {
-      router.push("/doctor");
-    } else if (role === "PATIENT") {
-      router.push("/patient");
-    } else if (role === "PILATES_INSTRUCTOR") {
-      router.push("/instructor");
-    } else {
-      router.push("/");
-    }
+    const redirectTimer = setTimeout(() => {
+      if (mustChangePassword && role === "PATIENT") {
+        router.push("/patient/profile?reason=must_change_password");
+        return;
+      }
+      if (mustChangePassword && role === "PILATES_INSTRUCTOR") {
+        router.push("/instructor/profile?reason=must_change_password");
+        return;
+      }
+
+      if (role === "DOCTOR") {
+        router.push("/doctor");
+      } else if (role === "PATIENT") {
+        router.push("/patient");
+      } else if (role === "PILATES_INSTRUCTOR") {
+        router.push("/instructor");
+      } else {
+        router.push("/");
+      }
+    }, REDIRECT_DELAY);
+
+    return () => clearTimeout(redirectTimer);
   }, [loginMutation.isSuccess, router]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -95,22 +104,65 @@ export default function LoginPage() {
 
     const trimmedIdentifier = identifier.trim();
 
+    if (!trimmedIdentifier) {
+      toast.error("Please enter your email address or phone number.");
+      return;
+    }
+
+    if (!password.trim()) {
+      toast.error("Please enter your password.");
+      return;
+    }
+
     // Staff accounts must use email
     if (
       (selectedRole === "DOCTOR" || selectedRole === "PILATES_INSTRUCTOR") &&
       !EMAIL_RE.test(trimmedIdentifier)
     ) {
+      toast.error(
+        "Staff accounts must log in with an email address. You entered what looks like a phone number — please use your staff email."
+      );
       return;
+    }
+
+    // Patients: if they typed something that is neither a valid email nor a phone number, tell them
+    if (selectedRole === "PATIENT") {
+      const isEmail = trimmedIdentifier.includes("@");
+      if (isEmail && !EMAIL_RE.test(trimmedIdentifier)) {
+        toast.error("That doesn't look like a valid email address. Please check it and try again.");
+        return;
+      }
+      if (!isEmail) {
+        const cleaned = trimmedIdentifier.replace(/[\s\-().]/g, "");
+        if (!/^\+?\d+$/.test(cleaned)) {
+          toast.error("Please enter a valid email address or phone number (digits only, e.g. +2348012345678).");
+          return;
+        }
+      }
     }
 
     // Normalize email/phone for patients (staff are always emails and pass through fine)
     const cleaned = normalizeIdentifier(trimmedIdentifier);
 
-    loginMutation.mutate({
-      identifier: cleaned,
-      password: password.trim(),
-      role: selectedRole,
-    });
+    loginMutation.mutate(
+      {
+        identifier: cleaned,
+        password: password.trim(),
+        role: selectedRole,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Login successful! Redirecting…");
+        },
+        onError: (err: any) => {
+          const message =
+            err?.response?.data?.message ||
+            err?.message ||
+            "Login failed. Please check your credentials.";
+          toast.error(message, { autoClose: 5000 });
+        },
+      }
+    );
   };
 
   return (
@@ -174,12 +226,6 @@ export default function LoginPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-              {loginMutation.isError && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                  {loginMutation.error?.message ||
-                    "Login failed. Please check your credentials."}
-                </div>
-              )}
 
               {/* Role Selection */}
               <div className="flex flex-col gap-1">
@@ -313,7 +359,7 @@ export default function LoginPage() {
                           : "instructor@dentline.com"
                     }
                     autoComplete="username"
-                    inputMode={looksLikePhone ? "tel" : "email"}
+                    inputMode="text"
                     required
                     className="w-full bg-[#EFF4FF] border border-[#BDC9C5] rounded-lg pl-12 pr-4 py-3 text-base text-[#0B1C30] outline-none focus:border-[#00685C] focus:ring-1 focus:ring-[#00685C] transition-colors"
                   />

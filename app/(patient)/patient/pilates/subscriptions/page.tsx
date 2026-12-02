@@ -13,6 +13,11 @@ import {
   useCancelSubscription,
 } from "@/hooks/usePilates";
 import type { Subscription, PilatesPackage } from "@/services/pilatesService";
+import {
+  type AgeCategory,
+  AGE_CATEGORY_LABELS,
+  AGE_CATEGORY_COLORS,
+} from "@/services/pilatesService";
 
 export const dynamic = "force-dynamic";
 
@@ -184,6 +189,11 @@ export default function PatientSubscriptionsPage() {
                     <p className="text-base font-bold text-[#0B1C30]">
                       {pkg.name}
                     </p>
+                    {pkg.ageCategory && (
+                      <span className={`inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full ${AGE_CATEGORY_COLORS[pkg.ageCategory as AgeCategory]}`}>
+                        {AGE_CATEGORY_LABELS[pkg.ageCategory as AgeCategory]}
+                      </span>
+                    )}
                     {pkg.description && (
                       <p className="text-xs text-[#94A3B8] mt-1 line-clamp-2">
                         {pkg.description}
@@ -270,6 +280,11 @@ export default function PatientSubscriptionsPage() {
                         >
                           {sub.status}
                         </span>
+                        {sub.packageAgeCategory && (
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${AGE_CATEGORY_COLORS[sub.packageAgeCategory as AgeCategory]}`}>
+                            {AGE_CATEGORY_LABELS[sub.packageAgeCategory as AgeCategory]}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-4 text-xs text-[#94A3B8] flex-wrap">

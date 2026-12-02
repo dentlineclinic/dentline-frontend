@@ -5,6 +5,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useVerifyOtp } from "@/hooks/useVerifyOtp";
 import { useRequestOtp } from "@/hooks/useRequestOtp";
+import { toast } from "react-toastify";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 const OTP_LENGTH = 6;
@@ -89,13 +90,20 @@ export default function VerifyOtpPage() {
       {
         onSuccess: () => {
           sessionStorage.setItem("reg_otp_verified", "true");
+          toast.success("Code verified! Complete your profile to finish.");
           router.push("/register/complete");
+        },
+        onError: (err: any) => {
+          const message =
+            err?.response?.data?.message ||
+            err?.message ||
+            "Invalid or expired code. Please try again.";
+          toast.error(message, { autoClose: 5000 });
         },
       }
     );
   };
 
-  
 const handleResend = async () => {
   if (!canResend || resendMutation.isPending) return;
 
@@ -107,20 +115,22 @@ const handleResend = async () => {
 
   resendMutation.mutate(
     isEmail
-      ? {
-          email: identifier,
-          captchaToken,
-        }
-      : {
-          phoneNumber: identifier,
-          captchaToken,
-        },
+      ? { email: identifier, captchaToken }
+      : { phoneNumber: identifier, captchaToken },
     {
       onSuccess: () => {
         setDigits(Array(OTP_LENGTH).fill(""));
         setCountdown(RESEND_COOLDOWN);
         setCanResend(false);
         focusInput(0);
+        toast.success("A new verification code has been sent.");
+      },
+      onError: (err: any) => {
+        const message =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Failed to resend code. Please try again.";
+        toast.error(message, { autoClose: 5000 });
       },
     }
   );
@@ -128,20 +138,6 @@ const handleResend = async () => {
 
   const otp = digits.join("");
   const isComplete = otp.length === OTP_LENGTH;
-
-  const errorMessage =
-    verifyMutation.isError && verifyMutation.error instanceof Error
-      ? verifyMutation.error.message
-      : verifyMutation.isError
-        ? "Invalid or expired code. Please try again."
-        : null;
-
-  const resendError =
-    resendMutation.isError && resendMutation.error instanceof Error
-      ? resendMutation.error.message
-      : resendMutation.isError
-        ? "Failed to resend code. Please try again."
-        : null;
 
   const isEmail = identifier.includes("@");
 
@@ -217,24 +213,6 @@ const handleResend = async () => {
           </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-            {/* Error */}
-            {errorMessage && (
-              <div className="bg-[#FFDAD6] border border-[#FCA5A5] text-[#93000A] px-4 py-3 rounded-lg text-sm font-semibold">
-                {errorMessage}
-              </div>
-            )}
-
-            {resendError && (
-              <div className="bg-[#FFDAD6] border border-[#FCA5A5] text-[#93000A] px-4 py-3 rounded-lg text-sm font-semibold">
-                {resendError}
-              </div>
-            )}
-
-            {resendMutation.isSuccess && (
-              <div className="bg-[#DCFCE7] border border-[#86EFAC] text-[#166534] px-4 py-3 rounded-lg text-sm font-semibold">
-                A new verification code has been sent.
-              </div>
-            )}
 
             {/* OTP inputs */}
             <div className="flex gap-3 justify-center">

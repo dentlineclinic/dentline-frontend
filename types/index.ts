@@ -324,11 +324,28 @@ export type PilatesBookingStatus =
   | "NO_SHOW";
 export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";
 
+export type AgeCategory = "KID" | "TEEN" | "ADULT" | "AGING";
+
+export const AGE_CATEGORY_LABELS: Record<AgeCategory, string> = {
+  KID: "Kids (0–12)",
+  TEEN: "Teen (13–17)",
+  ADULT: "Adult (18–59)",
+  AGING: "Active Aging (60+)",
+};
+
+export const AGE_CATEGORY_COLORS: Record<AgeCategory, string> = {
+  KID: "bg-[#FEF3C7] text-[#92400E]",
+  TEEN: "bg-[#E0E7FF] text-[#3730A3]",
+  ADULT: "bg-[#DCFCE7] text-[#166534]",
+  AGING: "bg-[#F0FDFA] text-[#0F766E]",
+};
+
 export interface PilatesProgramDto {
   id: string;
   name: string;
   description?: string;
   durationWeeks?: number;
+  ageCategory?: AgeCategory;
   isActive: boolean;
   createdAt: string;
   updatedAt?: string;
@@ -366,6 +383,13 @@ export interface PilatesSessionDto {
   id: string;
   classId: string;
   className?: string;
+  classDescription?: string;
+  programName?: string;
+  programAgeCategory?: AgeCategory;
+  instructorId?: string;
+  instructorName?: string;
+  instructorProfilePhotoUrl?: string;
+  dayOfWeek?: number;
   sessionDate: string; // ISO date "YYYY-MM-DD"
   startTime: string; // "HH:mm:ss"
   durationMinutes: number;
@@ -385,6 +409,9 @@ export interface PilatesBookingDto {
   patientName?: string;
   subscriptionId?: string;
   status: PilatesBookingStatus;
+  sessionDate?: string;
+  sessionStartTime?: string;
+  sessionDurationMinutes?: number;
   bookedAt: string;
   cancelledAt?: string;
   createdAt: string;
@@ -410,6 +437,7 @@ export interface PilatesPackageDto {
   creditCount: number;
   price: number;
   validityDays: number;
+  ageCategory?: AgeCategory;
   isActive: boolean;
   createdAt: string;
   updatedAt?: string;
@@ -421,6 +449,7 @@ export interface SubscriptionDto {
   patientName?: string;
   packageId: string;
   packageName?: string;
+  packageAgeCategory?: AgeCategory;
   creditsRemaining: number;
   creditsUsed: number;
   status: SubscriptionStatus;
@@ -569,6 +598,7 @@ export interface CreatePilatesProgramRequest {
   name: string;
   description?: string;
   durationWeeks?: number;
+  ageCategory: AgeCategory;
   isActive: boolean;
 }
 
@@ -578,6 +608,7 @@ export interface CreatePilatesPackageRequest {
   creditCount: number;
   price: number;
   validityDays: number;
+  ageCategory: AgeCategory;
   isActive: boolean;
 }
 

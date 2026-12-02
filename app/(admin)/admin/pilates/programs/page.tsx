@@ -4,7 +4,6 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 import TopBar from "@/components/layout/TopBar";
 import Modal from "@/components/ui/Modal";
-import StatusBadge from "@/components/ui/StatusBadge";
 import {
   useAllPrograms,
   useActivePrograms,
@@ -14,6 +13,11 @@ import {
 } from "@/hooks/usePilates";
 import { formatDate } from "@/types";
 import type { PilatesProgram } from "@/services/pilatesService";
+import {
+  type AgeCategory,
+  AGE_CATEGORY_LABELS,
+  AGE_CATEGORY_COLORS,
+} from "@/services/pilatesService";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +27,13 @@ export default function AdminPilatesProgramsPage() {
   const [page, setPage] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<PilatesProgram | null>(null);
+  const [ageCategoryFilter, setAgeCategoryFilter] = useState<AgeCategory | "All">("All");
 
   // Form state
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [durationWeeks, setDurationWeeks] = useState("");
+  const [ageCategory, setAgeCategory] = useState<AgeCategory>("ADULT");
   const [isActive, setIsActive] = useState(true);
 
   // Queries
@@ -51,11 +57,17 @@ export default function AdminPilatesProgramsPage() {
       : (queryError as Error).message || "Failed to load programs."
     : null;
 
+  const filteredPrograms =
+    ageCategoryFilter === "All"
+      ? programs
+      : programs.filter((p) => p.ageCategory === ageCategoryFilter);
+
   const openCreateModal = () => {
     setEditing(null);
     setName("");
     setDescription("");
     setDurationWeeks("");
+    setAgeCategory("ADULT");
     setIsActive(true);
     setShowModal(true);
   };
@@ -65,6 +77,7 @@ export default function AdminPilatesProgramsPage() {
     setName(program.name);
     setDescription(program.description ?? "");
     setDurationWeeks(program.durationWeeks?.toString() ?? "");
+    setAgeCategory(program.ageCategory ?? "ADULT");
     setIsActive((program.isActive ?? program.active) ?? true);
     setShowModal(true);
   };
@@ -79,6 +92,7 @@ export default function AdminPilatesProgramsPage() {
       name: name.trim(),
       description: description.trim() || undefined,
       durationWeeks: durationWeeks ? parseInt(durationWeeks, 10) : undefined,
+      ageCategory,
       isActive,
     };
 
@@ -146,13 +160,30 @@ export default function AdminPilatesProgramsPage() {
           </div>
         )}
 
+        {/* Age category filter */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {(["All", "KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setAgeCategoryFilter(cat)}
+              className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
+                ageCategoryFilter === cat
+                  ? "bg-[#00685C] text-white border-[#00685C]"
+                  : "bg-white text-[#3D4946] border-[#E2E8F0] hover:border-[#00685C]"
+              }`}
+            >
+              {cat === "All" ? "All Ages" : AGE_CATEGORY_LABELS[cat]}
+            </button>
+          ))}
+        </div>
+
         {/* Table */}
         <div className="bg-white border border-[#F1F5F9] rounded-xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px]">
               <thead className="bg-[#F8FAFC] border-b border-[#F1F5F9]">
                 <tr>
-                  {["NAME", "DURATION", "STATUS", "CREATED", "ACTIONS"].map((h) => (
+                  {["NAME", "AGE GROUP", "DURATION", "STATUS", "CREATED", "ACTIONS"].map((h) => (
                     <th
                       key={h}
                       className="text-left px-6 py-4 text-xs font-bold text-[#3D4946] tracking-widest"
@@ -166,24 +197,26 @@ export default function AdminPilatesProgramsPage() {
                 {isLoading ? (
                   [...Array(5)].map((_, i) => (
                     <tr key={i} className="border-t border-[#F8FAFC]">
-                      {[...Array(5)].map((__, j) => (
+                      {[...Array(6)].map((__, j) => (
                         <td key={j} className="px-6 py-4">
                           <div className="h-4 bg-[#F1F5F9] rounded animate-pulse" />
                         </td>
                       ))}
                     </tr>
                   ))
-                ) : programs.length === 0 ? (
+                ) : filteredPrograms.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="px-6 py-12 text-center text-sm text-[#94A3B8]"
                     >
-                      No programs yet. Click "New Program" to create one.
+                      {ageCategoryFilter === "All"
+                        ? `No programs yet. Click "New Program" to create one.`
+                        : `No programs in the ${AGE_CATEGORY_LABELS[ageCategoryFilter]} category.`}
                     </td>
                   </tr>
                 ) : (
-                  programs.map((program) => (
+                  filteredPrograms.map((program) => (
                     <tr
                       key={program.id}
                       className="border-t border-[#F8FAFC] hover:bg-[#F8FAFC] transition-colors"
@@ -196,6 +229,15 @@ export default function AdminPilatesProgramsPage() {
                           <p className="text-xs text-[#94A3B8] mt-0.5 line-clamp-1">
                             {program.description}
                           </p>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        {program.ageCategory ? (
+                          <span className={`text-xs font-bold px-3 py-1 rounded-full ${AGE_CATEGORY_COLORS[program.ageCategory]}`}>
+                            {AGE_CATEGORY_LABELS[program.ageCategory]}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-[#94A3B8]">—</span>
                         )}
                       </td>
                       <td className="px-6 py-4 text-sm text-[#3D4946]">
@@ -333,6 +375,22 @@ export default function AdminPilatesProgramsPage() {
               placeholder="e.g. 8"
               className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
             />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-[#0B1C30] mb-1.5">
+              Age Group <span className="text-[#93000A]">*</span>
+            </label>
+            <select
+              value={ageCategory}
+              onChange={(e) => setAgeCategory(e.target.value as AgeCategory)}
+              className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
+            >
+              {(["KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+                <option key={cat} value={cat}>
+                  {AGE_CATEGORY_LABELS[cat]}
+                </option>
+              ))}
+            </select>
           </div>
           <label className="flex items-center gap-3 cursor-pointer">
             <input
