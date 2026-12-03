@@ -54,6 +54,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Mobile: keep long placeholder text readable — shrink slightly and
+   clip gracefully with an ellipsis instead of hard-cutting mid-word. */
+@media (max-width: 640px) {
+  input::placeholder {
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

@@ -197,7 +197,7 @@ export default function CompleteRegistrationPage() {
       </div>
 
       <main className="flex-1 flex items-center justify-center px-6 py-20">
-        <div className="w-full max-w-[600px] bg-white rounded-xl shadow-xl border border-[#BDC9C5]/30 p-10">
+        <div className="w-full max-w-[600px] bg-white rounded-xl shadow-xl border border-[#BDC9C5]/30 p-6 sm:p-10">
           {/* Step indicator */}
           <div className="flex items-center gap-2 mb-8">
             <div className="flex items-center gap-1.5">
@@ -315,7 +315,7 @@ export default function CompleteRegistrationPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Create a strong password"
+                  placeholder="Strong password"
                   className={`${fieldClass("password")} pr-12`}
                 />
                 <button
@@ -351,7 +351,7 @@ export default function CompleteRegistrationPage() {
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Repeat your password"
+                  placeholder="Repeat password"
                   className={`${fieldClass("confirmPassword")} pr-12`}
                 />
                 <button

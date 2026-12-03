@@ -127,7 +127,7 @@ export default function RequestOtpPage() {
       </div>
 
       <main className="flex-1 flex items-center justify-center px-6 py-20">
-        <div className="w-full max-w-[480px] bg-white rounded-xl shadow-xl border border-[#BDC9C5]/30 p-10">
+        <div className="w-full max-w-[480px] bg-white rounded-xl shadow-xl border border-[#BDC9C5]/30 p-6 sm:p-10">
           {/* Step indicator */}
           <div className="flex items-center gap-2 mb-8">
             <div className="flex items-center gap-1.5">
@@ -187,7 +187,7 @@ export default function RequestOtpPage() {
                   onChange={(e) => {
                     setIdentifier(e.target.value);
                   }}
-                  placeholder="john.doe@example.com or +2348012345678"
+                  placeholder="Email or phone number"
                   required
                   autoFocus
                   className="w-full bg-[#EFF4FF] border border-[#BDC9C5] rounded-lg pl-12 pr-4 py-3 text-base text-[#0B1C30] outline-none focus:border-[#00685C] focus:ring-1 focus:ring-[#00685C] transition-colors"

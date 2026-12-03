@@ -150,7 +150,7 @@ const handleResend = async () => {
       </div>
 
       <main className="flex-1 flex items-center justify-center px-6 py-20">
-        <div className="w-full max-w-[480px] bg-white rounded-xl shadow-xl border border-[#BDC9C5]/30 p-10">
+        <div className="w-full max-w-[480px] bg-white rounded-xl shadow-xl border border-[#BDC9C5]/30 p-6 sm:p-10">
           {/* Step indicator */}
           <div className="flex items-center gap-2 mb-8">
             <div className="flex items-center gap-1.5">

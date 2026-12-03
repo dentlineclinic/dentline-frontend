@@ -113,7 +113,7 @@ export default function AdminLoginPage() {
           </div>
 
           {/* Right: Form */}
-          <div className="flex-1 flex flex-col justify-center px-10 md:px-16 py-16">
+          <div className="flex-1 flex flex-col justify-center px-6 py-12 sm:px-10 md:px-16 sm:py-16">
             <div className="mb-8">
               <h2 className="text-3xl font-bold text-[#0B1C30]">Admin Login</h2>
               <p className="text-base text-[#485F83] mt-1">

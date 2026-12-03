@@ -217,7 +217,7 @@ export default function LoginPage() {
           </div>
 
           {/* Right: Form */}
-          <div className="flex-1 flex flex-col justify-center px-16 py-16">
+          <div className="flex-1 flex flex-col justify-center px-8 py-12 sm:px-16 sm:py-16">
             <div className="mb-8">
               <h2 className="text-3xl font-bold text-[#0B1C30]">Portal Login</h2>
               <p className="text-base text-[#485F83] mt-1">
@@ -353,10 +353,10 @@ export default function LoginPage() {
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder={
                       selectedRole === "PATIENT"
-                        ? "email@example.com or +2348012345678"
+                        ? "Email or phone number"
                         : selectedRole === "DOCTOR"
-                          ? "doctor@dentline.com"
-                          : "instructor@dentline.com"
+                          ? "Doctor email"
+                          : "Instructor email"
                     }
                     autoComplete="username"
                     inputMode="text"

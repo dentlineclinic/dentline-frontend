@@ -228,7 +228,7 @@ export default function PatientPilatesPage() {
 
           {/* Age group filter */}
           <div className="flex items-center gap-2 flex-wrap">
-            {(["All", "KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+            {(["All", "KID", "TEEN", "YOUNG_ADULT", "ADULT", "AGING"] as const).map((cat) => (
               <button
                 key={cat}
                 onClick={() => setAgeCategoryFilter(cat)}

@@ -31,7 +31,7 @@ const emptyForm = (): CreatePilatesPackageRequest => ({
   creditCount: 5,
   price: 0,
   validityDays: 30,
-  ageCategory: "ADULT",
+  ageCategory: "YOUNG_ADULT",
   isActive: true,
 });
 
@@ -89,7 +89,7 @@ export default function AdminPilatesPackagesPage() {
       creditCount: pkg.creditCount,
       price: pkg.price,
       validityDays: pkg.validityDays,
-      ageCategory: pkg.ageCategory ?? "ADULT",
+      ageCategory: pkg.ageCategory ?? "YOUNG_ADULT",
       isActive: (pkg.isActive ?? pkg.active) ?? true,
     });
     setEditTarget(pkg);
@@ -165,7 +165,7 @@ export default function AdminPilatesPackagesPage() {
 
         {/* Age category filter */}
         <div className="flex items-center gap-2 flex-wrap">
-          {(["All", "KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+          {(["All", "KID", "TEEN", "YOUNG_ADULT", "ADULT", "AGING"] as const).map((cat) => (
             <button
               key={cat}
               onClick={() => setAgeCategoryFilter(cat)}
@@ -362,7 +362,7 @@ export default function AdminPilatesPackagesPage() {
               }
               className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
             >
-              {(["KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+              {(["KID", "TEEN", "YOUNG_ADULT", "ADULT", "AGING"] as const).map((cat) => (
                 <option key={cat} value={cat}>
                   {AGE_CATEGORY_LABELS[cat]}
                 </option>

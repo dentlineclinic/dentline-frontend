@@ -324,20 +324,22 @@ export type PilatesBookingStatus =
   | "NO_SHOW";
 export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";
 
-export type AgeCategory = "KID" | "TEEN" | "ADULT" | "AGING";
+export type AgeCategory = "KID" | "TEEN" | "YOUNG_ADULT" | "ADULT" | "AGING";
 
 export const AGE_CATEGORY_LABELS: Record<AgeCategory, string> = {
-  KID: "Kids (0–12)",
-  TEEN: "Teen (13–17)",
-  ADULT: "Adult (18–59)",
-  AGING: "Active Aging (60+)",
+  KID:         "Kids (ages 5–12)",
+  TEEN:        "Teens (ages 13–17)",
+  YOUNG_ADULT: "Young adults (ages 18–35)",
+  ADULT:       "Adults (ages 36–55)",
+  AGING:       "Active aging (ages 56+)",
 };
 
 export const AGE_CATEGORY_COLORS: Record<AgeCategory, string> = {
-  KID: "bg-[#FEF3C7] text-[#92400E]",
-  TEEN: "bg-[#E0E7FF] text-[#3730A3]",
-  ADULT: "bg-[#DCFCE7] text-[#166534]",
-  AGING: "bg-[#F0FDFA] text-[#0F766E]",
+  KID:         "bg-[#FEF3C7] text-[#92400E]",
+  TEEN:        "bg-[#E0E7FF] text-[#3730A3]",
+  YOUNG_ADULT: "bg-[#DCFCE7] text-[#166534]",
+  ADULT:       "bg-[#F0FDFA] text-[#0F766E]",
+  AGING:       "bg-[#F1F5F9] text-[#475569]",
 };
 
 export interface PilatesProgramDto {

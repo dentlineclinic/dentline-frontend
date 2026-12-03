@@ -402,7 +402,7 @@ export default function ForgotPasswordPage() {
                         autoComplete="username"
                         value={identifier}
                         onChange={(e) => { setIdentifier(e.target.value); setIdentifierError(""); }}
-                        placeholder="you@example.com or +2348012345678"
+                        placeholder="Email or phone number"
                         className={`${inputBase} pl-12 ${identifierError ? "border-[#93000A] focus:border-[#93000A] focus:ring-[#93000A]" : ""}`}
                         aria-describedby={identifierError ? "fp-email-error" : undefined}
                         aria-invalid={!!identifierError}

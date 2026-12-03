@@ -33,7 +33,7 @@ export default function AdminPilatesProgramsPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [durationWeeks, setDurationWeeks] = useState("");
-  const [ageCategory, setAgeCategory] = useState<AgeCategory>("ADULT");
+  const [ageCategory, setAgeCategory] = useState<AgeCategory>("YOUNG_ADULT");
   const [isActive, setIsActive] = useState(true);
 
   // Queries
@@ -67,7 +67,7 @@ export default function AdminPilatesProgramsPage() {
     setName("");
     setDescription("");
     setDurationWeeks("");
-    setAgeCategory("ADULT");
+    setAgeCategory("YOUNG_ADULT");
     setIsActive(true);
     setShowModal(true);
   };
@@ -77,7 +77,7 @@ export default function AdminPilatesProgramsPage() {
     setName(program.name);
     setDescription(program.description ?? "");
     setDurationWeeks(program.durationWeeks?.toString() ?? "");
-    setAgeCategory(program.ageCategory ?? "ADULT");
+    setAgeCategory(program.ageCategory ?? "YOUNG_ADULT");
     setIsActive((program.isActive ?? program.active) ?? true);
     setShowModal(true);
   };
@@ -162,7 +162,7 @@ export default function AdminPilatesProgramsPage() {
 
         {/* Age category filter */}
         <div className="flex items-center gap-2 flex-wrap">
-          {(["All", "KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+          {(["All", "KID", "TEEN", "YOUNG_ADULT", "ADULT", "AGING"] as const).map((cat) => (
             <button
               key={cat}
               onClick={() => setAgeCategoryFilter(cat)}
@@ -385,7 +385,7 @@ export default function AdminPilatesProgramsPage() {
               onChange={(e) => setAgeCategory(e.target.value as AgeCategory)}
               className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
             >
-              {(["KID", "TEEN", "ADULT", "AGING"] as const).map((cat) => (
+              {(["KID", "TEEN", "YOUNG_ADULT", "ADULT", "AGING"] as const).map((cat) => (
                 <option key={cat} value={cat}>
                   {AGE_CATEGORY_LABELS[cat]}
                 </option>
