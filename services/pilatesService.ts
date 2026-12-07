@@ -132,6 +132,12 @@ export interface PilatesBooking {
   sessionDate?: string | null; // "YYYY-MM-DD" — when the class holds
   sessionStartTime?: string | null; // "HH:mm:ss"
   sessionDurationMinutes?: number | null;
+  /**
+   * Six-digit check-in code returned only on the initial POST /pilates/bookings
+   * response. It is NOT returned in list or history responses.
+   * Treat as a string to preserve leading zeroes (e.g. "012345").
+   */
+  checkInCode?: string | null;
   bookedAt: string;
   cancelledAt?: string | null;
   createdAt: string;
@@ -634,6 +640,41 @@ export const markAttendance = async (
     `/pilates/bookings/${bookingId}/attendance`,
     payload
   );
+  return res.data;
+};
+
+// ── Admin check-in by code ──────────────────────────────────────────────
+
+/**
+ * Payload for looking up a booking by its six-digit check-in code.
+ * Code must be sent as a string to preserve any leading zeroes.
+ */
+export interface CheckInLookupRequest {
+  code: string; // exactly six digits, e.g. "012345"
+}
+
+/**
+ * Response returned by POST /api/pilates/bookings/admin/check-in.
+ * The booking is returned directly in the envelope's `data` field —
+ * there is no nested `{ booking: ... }` wrapper.
+ *
+ * @deprecated Use SingleResponse<PilatesBooking> directly.
+ * This alias is kept only to avoid breaking any existing imports;
+ * it will be removed in a future cleanup.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-interface
+export type CheckInLookupResponse = PilatesBooking;
+
+/**
+ * Look up a booking by its six-digit check-in code.
+ * Admin only. Returns the matching booking for confirmation before marking.
+ * Backend: POST /api/pilates/bookings/admin/check-in
+ * Response shape: { success, message, data: PilatesBooking }
+ */
+export const lookupCheckInCode = async (
+  payload: CheckInLookupRequest
+): Promise<SingleResponse<PilatesBooking>> => {
+  const res = await api.post("/pilates/bookings/admin/check-in", payload);
   return res.data;
 };
 

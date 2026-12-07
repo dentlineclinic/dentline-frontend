@@ -68,6 +68,11 @@ export default function PatientPilatesPage() {
   const [selectedSubscriptionId, setSelectedSubscriptionId] = useState<string>("");
   const [showBookingModal, setShowBookingModal] = useState(false);
 
+  // Confirmation state — set after a successful booking
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [confirmedCheckInCode, setConfirmedCheckInCode] = useState<string | null>(null);
+  const [codeCopied, setCodeCopied] = useState(false);
+
   // Age category filter for the classes list
   const [ageCategoryFilter, setAgeCategoryFilter] = useState<AgeCategory | "All">("All");
 
@@ -124,17 +129,28 @@ export default function PatientPilatesPage() {
     setShowBookingModal(true);
   };
 
+  const closeBookingModal = () => {
+    setShowBookingModal(false);
+    setBookingSession(null);
+    setBookingConfirmed(false);
+    setConfirmedCheckInCode(null);
+    setCodeCopied(false);
+  };
+
   const handleBook = async () => {
     if (!bookingSession) return;
 
     try {
-      await bookSession.mutateAsync({
+      const result = await bookSession.mutateAsync({
         sessionId: bookingSession.id,
         subscriptionId: selectedSubscriptionId || undefined,
       });
-      toast.success("Session booked!");
-      setShowBookingModal(false);
-      setBookingSession(null);
+
+      // Show confirmation view inside the same modal.
+      // Treat checkInCode as a string to preserve leading zeroes (e.g. "012345").
+      const code = result?.data?.checkInCode ?? null;
+      setConfirmedCheckInCode(typeof code === "string" ? code : null);
+      setBookingConfirmed(true);
     } catch (err: any) {
       // Surface the backend's category mismatch message directly
       const message =
@@ -142,6 +158,24 @@ export default function PatientPilatesPage() {
         err?.message ||
         "Failed to book session";
       toast.error(message);
+    }
+  };
+
+  const handleCopyCode = async () => {
+    if (!confirmedCheckInCode) return;
+    try {
+      await navigator.clipboard.writeText(confirmedCheckInCode);
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 2500);
+    } catch {
+      // Fallback: select the code text so user can copy manually
+      const el = document.getElementById("checkin-code-display");
+      if (el) {
+        const range = document.createRange();
+        range.selectNode(el);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+      }
     }
   };
 
@@ -500,153 +534,298 @@ export default function PatientPilatesPage() {
       {/* ── Booking Modal ────────────────────────────────────────────────── */}
       <Modal
         isOpen={showBookingModal}
-        onClose={() => setShowBookingModal(false)}
-        title="Book a Session"
-        subtitle={bookingClassName}
+        onClose={closeBookingModal}
+        title={bookingConfirmed ? "Booking Confirmed ✓" : "Book a Session"}
+        subtitle={bookingConfirmed ? bookingClassName : bookingClassName}
         size="md"
         footer={
-          <>
+          bookingConfirmed ? (
             <button
-              onClick={() => setShowBookingModal(false)}
-              className="text-sm font-semibold text-[#3D4946] px-4 py-2 rounded-lg hover:bg-[#F8FAFC]"
+              onClick={closeBookingModal}
+              className="bg-[#00685C] text-white text-sm font-semibold px-5 py-2 rounded-lg hover:bg-[#008375] transition-colors"
             >
-              Cancel
+              Done
             </button>
-            <button
-              onClick={handleBook}
-              disabled={bookSession.isPending}
-              className="bg-[#00685C] text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-[#008375] disabled:opacity-50"
-            >
-              {bookSession.isPending ? "Booking…" : "Confirm Booking"}
-            </button>
-          </>
+          ) : (
+            <>
+              <button
+                onClick={closeBookingModal}
+                className="text-sm font-semibold text-[#3D4946] px-4 py-2 rounded-lg hover:bg-[#F8FAFC]"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleBook}
+                disabled={bookSession.isPending}
+                className="bg-[#00685C] text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-[#008375] disabled:opacity-50"
+              >
+                {bookSession.isPending ? "Booking…" : "Confirm Booking"}
+              </button>
+            </>
+          )
         }
       >
-        {bookingSession && (
-          <div className="flex flex-col gap-4">
-            {/* Session details */}
-            <div className="bg-[#F8FAFC] rounded-lg p-4 flex flex-col gap-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-[#94A3B8]">Class</span>
-                <span className="font-semibold text-[#0B1C30]">
-                  {bookingClassName}
-                </span>
+        {bookingConfirmed ? (
+          /* ── Confirmation view ─────────────────────────────────────── */
+          <div className="flex flex-col gap-5">
+            {/* Success banner */}
+            <div className="flex items-center gap-3 bg-[#F0FDFA] border border-[#99F6E4] rounded-xl p-4">
+              <div className="w-10 h-10 bg-[#CCFBF1] rounded-full flex items-center justify-center flex-shrink-0">
+                <svg
+                  className="w-5 h-5 text-[#0F766E]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-[#94A3B8]">Date</span>
-                <span className="font-semibold text-[#0B1C30]">
-                  {formatDisplayDate(bookingSession.sessionDate)}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-[#94A3B8]">Time</span>
-                <span className="font-semibold text-[#0B1C30]">
-                  {formatTime(bookingSession.startTime)} ·{" "}
-                  {bookingSession.durationMinutes}min
-                </span>
+              <div>
+                <p className="text-sm font-bold text-[#0F766E]">
+                  You're booked!
+                </p>
+                <p className="text-xs text-[#0D9488] mt-0.5">
+                  {bookingSession?.sessionDate
+                    ? `${formatDisplayDate(bookingSession.sessionDate)} · ${formatTime(bookingSession.startTime)}`
+                    : bookingClassName}
+                </p>
               </div>
             </div>
 
-            {/* Subscription choice — filtered to matching age category */}
-            {(() => {
-              const matchingSubs = bookingProgramAgeCategory
-                ? activeSubscriptions.filter(
-                    (s) => s.packageAgeCategory === bookingProgramAgeCategory
-                  )
-                : activeSubscriptions;
-
-              if (activeSubscriptions.length === 0) {
-                return (
-                  <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-4">
-                    <p className="text-sm text-[#92400E]">
-                      You have no active subscription. Please pay at the clinic
-                      for this class.
-                    </p>
-                  </div>
-                );
-              }
-
-              if (bookingProgramAgeCategory && matchingSubs.length === 0) {
-                return (
-                  <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-4 flex flex-col gap-2">
-                    <p className="text-sm text-[#92400E]">
-                      You need a{" "}
-                      <strong>
-                        {AGE_CATEGORY_LABELS[bookingProgramAgeCategory]}
-                      </strong>{" "}
-                      package to book this class. Your current subscriptions are
-                      for a different age group.
-                    </p>
-                    <Link
-                      href="/patient/pilates/subscriptions"
-                      onClick={() => setShowBookingModal(false)}
-                      className="text-sm font-semibold text-[#00685C] hover:underline"
-                    >
-                      Browse packages →
-                    </Link>
-                  </div>
-                );
-              }
-
-              return (
+            {/* Check-in code */}
+            {confirmedCheckInCode ? (
+              <div className="flex flex-col gap-3">
                 <div>
-                  <label className="block text-sm font-semibold text-[#0B1C30] mb-1.5">
-                    Payment Method
-                  </label>
-                  <select
-                    value={selectedSubscriptionId}
-                    onChange={(e) => setSelectedSubscriptionId(e.target.value)}
-                    className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
-                  >
-                    <option value="">Pay per class at the clinic</option>
-                    {matchingSubs.map((sub) => (
-                      <option key={sub.id} value={sub.id}>
-                        Use subscription ({sub.packageName ?? "Package"}) —{" "}
-                        {sub.creditsRemaining} credit
-                        {sub.creditsRemaining === 1 ? "" : "s"} remaining
-                      </option>
-                    ))}
-                  </select>
-
-                  {selectedSubscriptionId ? (
-                    <p className="text-xs text-[#0F766E] mt-2 flex items-start gap-1.5">
-                      <svg
-                        className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                      1 credit will be deducted from your subscription.
-                    </p>
-                  ) : (
-                    <p className="text-xs text-[#92400E] mt-2 flex items-start gap-1.5">
-                      <svg
-                        className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                      You'll be expected to pay at the clinic for this class.
-                    </p>
-                  )}
+                  <p className="text-xs font-bold text-[#3D4946] uppercase tracking-widest mb-1">
+                    Your Check-in Code
+                  </p>
+                  <p className="text-xs text-[#94A3B8]">
+                    Show this to the instructor when you arrive at the studio.
+                  </p>
                 </div>
-              );
-            })()}
+
+                {/* Large code display — easy to read on mobile */}
+                <div className="flex items-center gap-3">
+                  <div
+                    id="checkin-code-display"
+                    aria-label={`Check-in code: ${confirmedCheckInCode.split("").join(" ")}`}
+                    className="flex-1 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl px-5 py-4 text-center"
+                  >
+                    <span className="text-4xl font-bold tracking-[0.35em] text-[#0B1C30] font-mono select-all">
+                      {confirmedCheckInCode}
+                    </span>
+                  </div>
+
+                  <button
+                    onClick={handleCopyCode}
+                    aria-label="Copy check-in code to clipboard"
+                    className={`flex flex-col items-center gap-1 px-4 py-3 rounded-xl border-2 transition-colors flex-shrink-0 ${
+                      codeCopied
+                        ? "bg-[#DCFCE7] border-[#86EFAC] text-[#166534]"
+                        : "bg-white border-[#E2E8F0] text-[#3D4946] hover:border-[#00685C] hover:text-[#00685C]"
+                    }`}
+                  >
+                    {codeCopied ? (
+                      <>
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                        <span className="text-xs font-semibold">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                          />
+                        </svg>
+                        <span className="text-xs font-semibold">Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <p className="text-xs text-[#94A3B8] text-center">
+                  This code is shown once. Take a screenshot or copy it now.
+                </p>
+              </div>
+            ) : (
+              /* Code missing from response */
+              <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-xl p-4">
+                <p className="text-sm font-semibold text-[#92400E] mb-1">
+                  No check-in code received
+                </p>
+                <p className="text-xs text-[#78350F]">
+                  Your booking was recorded successfully, but the system did not
+                  return a check-in code. Please contact the clinic to obtain
+                  your code before attending.
+                </p>
+              </div>
+            )}
+
+            {/* Quick link to bookings */}
+            <Link
+              href="/patient/pilates/bookings"
+              onClick={closeBookingModal}
+              className="text-sm font-semibold text-[#00685C] hover:underline text-center"
+            >
+              View all my bookings →
+            </Link>
           </div>
+        ) : (
+          /* ── Booking form view ─────────────────────────────────────── */
+          bookingSession && (
+            <div className="flex flex-col gap-4">
+              {/* Session details */}
+              <div className="bg-[#F8FAFC] rounded-lg p-4 flex flex-col gap-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#94A3B8]">Class</span>
+                  <span className="font-semibold text-[#0B1C30]">
+                    {bookingClassName}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#94A3B8]">Date</span>
+                  <span className="font-semibold text-[#0B1C30]">
+                    {formatDisplayDate(bookingSession.sessionDate)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#94A3B8]">Time</span>
+                  <span className="font-semibold text-[#0B1C30]">
+                    {formatTime(bookingSession.startTime)} ·{" "}
+                    {bookingSession.durationMinutes}min
+                  </span>
+                </div>
+              </div>
+
+              {/* Subscription choice — filtered to matching age category */}
+              {(() => {
+                const matchingSubs = bookingProgramAgeCategory
+                  ? activeSubscriptions.filter(
+                      (s) => s.packageAgeCategory === bookingProgramAgeCategory
+                    )
+                  : activeSubscriptions;
+
+                if (activeSubscriptions.length === 0) {
+                  return (
+                    <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-4">
+                      <p className="text-sm text-[#92400E]">
+                        You have no active subscription. Please pay at the clinic
+                        for this class.
+                      </p>
+                    </div>
+                  );
+                }
+
+                if (bookingProgramAgeCategory && matchingSubs.length === 0) {
+                  return (
+                    <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-lg p-4 flex flex-col gap-2">
+                      <p className="text-sm text-[#92400E]">
+                        You need a{" "}
+                        <strong>
+                          {AGE_CATEGORY_LABELS[bookingProgramAgeCategory]}
+                        </strong>{" "}
+                        package to book this class. Your current subscriptions are
+                        for a different age group.
+                      </p>
+                      <Link
+                        href="/patient/pilates/subscriptions"
+                        onClick={closeBookingModal}
+                        className="text-sm font-semibold text-[#00685C] hover:underline"
+                      >
+                        Browse packages →
+                      </Link>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div>
+                    <label className="block text-sm font-semibold text-[#0B1C30] mb-1.5">
+                      Payment Method
+                    </label>
+                    <select
+                      value={selectedSubscriptionId}
+                      onChange={(e) => setSelectedSubscriptionId(e.target.value)}
+                      className="w-full bg-white border border-[#F1F5F9] rounded-lg px-3 py-2.5 text-sm text-[#0B1C30] outline-none focus:border-[#00685C]"
+                    >
+                      <option value="">Pay per class at the clinic</option>
+                      {matchingSubs.map((sub) => (
+                        <option key={sub.id} value={sub.id}>
+                          Use subscription ({sub.packageName ?? "Package"}) —{" "}
+                          {sub.creditsRemaining} credit
+                          {sub.creditsRemaining === 1 ? "" : "s"} remaining
+                        </option>
+                      ))}
+                    </select>
+
+                    {selectedSubscriptionId ? (
+                      <p className="text-xs text-[#0F766E] mt-2 flex items-start gap-1.5">
+                        <svg
+                          className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        1 credit will be deducted from your subscription.
+                      </p>
+                    ) : (
+                      <p className="text-xs text-[#92400E] mt-2 flex items-start gap-1.5">
+                        <svg
+                          className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        You'll be expected to pay at the clinic for this class.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )
         )}
       </Modal>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import TopBar from "@/components/layout/TopBar";
 import Modal from "@/components/ui/Modal";
@@ -8,6 +8,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import {
   useBookingsByPatient,
   useCancelBooking,
+  useMarkAttendance,
 } from "@/hooks/usePilates";
 import { fetchPatients } from "@/services/patientService";
 import type { PilatesBooking } from "@/services/pilatesService";
@@ -74,6 +75,9 @@ export default function AdminPilatesBookingsPage() {
   );
 
   const cancelBooking = useCancelBooking();
+  const markAttendance = useMarkAttendance();
+  // Prevent double-tapping "Mark Attended" for the same booking
+  const markingRef = useRef<Set<string>>(new Set());
 
   const bookings = data?.data?.content ?? [];
   const totalPages = data?.data?.totalPages ?? 1;
@@ -384,12 +388,42 @@ export default function AdminPilatesBookingsPage() {
                           </td>
                           <td className="px-6 py-4">
                             {booking.status === "BOOKED" ? (
-                              <button
-                                onClick={() => openCancelModal(booking)}
-                                className="text-sm font-semibold text-[#93000A] hover:underline"
-                              >
-                                Cancel
-                              </button>
+                              <div className="flex items-center gap-3 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (markingRef.current.has(booking.id)) return;
+                                    markingRef.current.add(booking.id);
+                                    try {
+                                      await markAttendance.mutateAsync({
+                                        bookingId: booking.id,
+                                        payload: { attended: true },
+                                      });
+                                      toast.success(
+                                        `${booking.patientName ?? "Patient"} marked as attended.`
+                                      );
+                                    } catch (err: any) {
+                                      toast.error(
+                                        err?.response?.data?.message ||
+                                          err?.message ||
+                                          "Failed to mark attendance."
+                                      );
+                                    } finally {
+                                      markingRef.current.delete(booking.id);
+                                    }
+                                  }}
+                                  className="text-sm font-semibold text-[#166534] hover:underline"
+                                >
+                                  Mark Attended
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openCancelModal(booking)}
+                                  className="text-sm font-semibold text-[#93000A] hover:underline"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
                             ) : (
                               <span className="text-sm text-[#94A3B8]">—</span>
                             )}

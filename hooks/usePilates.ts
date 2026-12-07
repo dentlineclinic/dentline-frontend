@@ -57,6 +57,7 @@ import {
   fetchBookingsByPatient,
   cancelBooking,
   markAttendance,
+  lookupCheckInCode,
   // Subscriptions
   purchaseSubscription,
   fetchMySubscriptions,
@@ -83,6 +84,7 @@ import {
   type PurchaseSubscriptionRequest,
   type CreatePilatesInstructorAccountRequest,
   type CheckoutRequest,
+  type CheckInLookupRequest,
 } from "@/services/pilatesService";
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -629,6 +631,21 @@ export const useMarkAttendance = () => {
         queryKey: queryKeys.pilatesBookings.root,
       });
     },
+  });
+};
+
+/**
+ * Look up a booking by its six-digit check-in code.
+ * Admin only. Use this before calling useMarkAttendance to confirm
+ * patient and session details.
+ * Backend: POST /api/pilates/bookings/admin/check-in
+ */
+export const useCheckIn = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CheckInLookupRequest) => lookupCheckInCode(payload),
+    // A successful lookup does not change server state, so no invalidation.
+    // Attendance marking is a separate step via useMarkAttendance.
   });
 };
 

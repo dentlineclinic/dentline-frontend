@@ -414,6 +414,8 @@ export interface PilatesBookingDto {
   sessionDate?: string;
   sessionStartTime?: string;
   sessionDurationMinutes?: number;
+  /** Six-digit code — only present on the initial booking response. */
+  checkInCode?: string;
   bookedAt: string;
   cancelledAt?: string;
   createdAt: string;
