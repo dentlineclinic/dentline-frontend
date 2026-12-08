@@ -16,6 +16,7 @@ import {
   type BroadcastHistoryDto,
   type ImportRecipientsResponse,
 } from "@/services/broadcastService";
+import { segmentMessage } from "@/lib/linkify";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,34 @@ function formatDate(raw: string | null | undefined) {
 }
 
 const INPUT = "w-full bg-[#EFF4FF] border border-[#BDC9C5] rounded-lg px-4 py-3 text-sm text-[#0B1C30] outline-none focus:border-[#00685C] focus:ring-1 focus:ring-[#00685C] transition-colors";
+
+/**
+ * Renders a broadcast message with valid http(s) URLs as clickable links,
+ * matching how the backend renders the sent email. Built from React
+ * elements — user input is never injected as raw HTML.
+ */
+function LinkifiedMessage({ text }: { text: string }) {
+  const segments = segmentMessage(text);
+  return (
+    <p className="text-sm text-[#485F83] whitespace-pre-wrap leading-relaxed">
+      {segments.map((seg, i) =>
+        seg.type === "url" ? (
+          <a
+            key={i}
+            href={seg.value}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#00685C] underline break-all hover:text-[#008375]"
+          >
+            {seg.value}
+          </a>
+        ) : (
+          <span key={i}>{seg.value}</span>
+        )
+      )}
+    </p>
+  );
+}
 
 export default function BroadcastPage() {
   const [tab, setTab] = useState<Tab>("send");
@@ -449,6 +478,9 @@ export default function BroadcastPage() {
                     placeholder="Message content that appears BEFORE the flyer image (leave empty to show flyer at top)"
                     className={`${INPUT} resize-none`}
                   />
+                  <p className="text-xs text-[#94A3B8]">
+                    Paste a full web address starting with http:// or https:// to make it clickable in the sent email. The URL itself will appear as the link text.
+                  </p>
                   <p className="text-xs text-[#94A3B8] text-right">{messageBeforeFlyer.length} characters</p>
                 </div>
 
@@ -561,6 +593,9 @@ export default function BroadcastPage() {
                     placeholder="Message content that appears AFTER the flyer image (leave empty to show flyer at bottom)"
                     className={`${INPUT} resize-none`}
                   />
+                  <p className="text-xs text-[#94A3B8]">
+                    Paste a full web address starting with http:// or https:// to make it clickable in the sent email. The URL itself will appear as the link text.
+                  </p>
                   <p className="text-xs text-[#94A3B8] text-right">{messageAfterFlyer.length} characters</p>
                 </div>
 
@@ -590,9 +625,7 @@ export default function BroadcastPage() {
                     {messageBeforeFlyer && (
                       <div className="mb-3">
                         <p className="text-xs text-[#94A3B8] mb-1">Before Flyer:</p>
-                        <p className="text-sm text-[#485F83] whitespace-pre-wrap leading-relaxed">
-                          {messageBeforeFlyer}
-                        </p>
+                        <LinkifiedMessage text={messageBeforeFlyer} />
                       </div>
                     )}
 
@@ -613,9 +646,7 @@ export default function BroadcastPage() {
                     {messageAfterFlyer && (
                       <div className="mt-3 border-t border-[#E2E8F0] pt-3">
                         <p className="text-xs text-[#94A3B8] mb-1">After Flyer:</p>
-                        <p className="text-sm text-[#485F83] whitespace-pre-wrap leading-relaxed">
-                          {messageAfterFlyer}
-                        </p>
+                        <LinkifiedMessage text={messageAfterFlyer} />
                       </div>
                     )}
                   </div>
